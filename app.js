@@ -122,6 +122,42 @@ function currentItem() {
   return session.queue[session.index];
 }
 
+/* Progress ring in the session header (visual twin of the progress bar). */
+function updateProgressRing(done, total) {
+  var circle = el('progress-ring-circle');
+  var text = el('progress-ring-text');
+  if (!circle || !text || !total) return;
+  var fraction = Math.max(0, Math.min(1, done / total));
+  circle.style.strokeDashoffset = String(113.1 * (1 - fraction));
+  text.textContent = Math.round(fraction * 100) + '%';
+}
+
+/* Hero retention dial: reads predicted recall once there is real data;
+   before that the needle idles so nobody mistakes it for a measurement. */
+function updateDial(retention) {
+  var needle = el('dial-needle');
+  var arc = el('dial-arc');
+  var value = el('dial-value');
+  var caption = el('dial-caption');
+  if (!needle || !arc || !value || !caption) return;
+  if (retention === null || retention === undefined) {
+    needle.classList.add('is-idle');
+    needle.style.transform = '';
+    arc.style.strokeDashoffset = '251.3';
+    value.textContent = '—';
+    caption.textContent =
+      'Predicted recall of studied concepts. Answer a few questions and this dial reads your own pattern.';
+    return;
+  }
+  var fraction = Math.max(0, Math.min(1, retention));
+  needle.classList.remove('is-idle');
+  needle.style.transform = 'rotate(' + (-90 + fraction * 180) + 'deg)';
+  arc.style.strokeDashoffset = String(251.3 * (1 - fraction));
+  value.textContent = Math.round(fraction * 100) + '%';
+  caption.textContent =
+    'Predicted recall of your studied concepts right now, from your own answers on this device.';
+}
+
 function questionFor(item) {
   // Retests and repeat reviews after a misconception use the variant
   // wording, so the idea is checked rather than the phrasing.
@@ -140,6 +176,7 @@ function showQuestion() {
     'Question ' + (session.index + 1) + ' of ' + session.queue.length;
   el('progress-bar').style.width =
     Math.round((session.index / session.queue.length) * 100) + '%';
+  updateProgressRing(session.index, session.queue.length);
   el('session-kind').textContent =
     item.kind === 'retest' ? 'Misconception retest — different wording'
     : item.kind === 'review' ? 'Scheduled review' : 'New concept';
@@ -236,6 +273,9 @@ function answer(chosenIndex) {
     '<p class="schedule"><strong>Schedule:</strong> ' + esc(result.explanation) +
     ' Next review ' + dueLabel(result.state.due, Date.now()) + '.</p>';
   feedback.hidden = false;
+  el('progress-bar').style.width =
+    Math.round(((session.index + 1) / session.queue.length) * 100) + '%';
+  updateProgressRing(session.index + 1, session.queue.length);
   el('next-question').hidden = false;
   el('next-question').textContent =
     session.index + 1 < session.queue.length ? 'Next question' : 'Finish session';
@@ -332,6 +372,7 @@ function renderReport() {
   var cards = allCards();
   var summary = engine.summarize(cards, store.states, store.history, store.model, now);
   el('sample-banner').hidden = !store.sample;
+  updateDial(summary.answers ? summary.predictedRetention : null);
   var body = el('report-body');
 
   if (!summary.answers) {
@@ -486,6 +527,27 @@ function init() {
   el('export-data').addEventListener('click', exportData);
   el('clear-data').addEventListener('click', clearData);
   renderReport();
+  setupReveal();
+}
+
+/* Gentle entrance for sections; skipped entirely for reduced motion
+   or browsers without IntersectionObserver, content stays visible. */
+function setupReveal() {
+  var reduced = window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced || !('IntersectionObserver' in window)) return;
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.08 });
+  Array.prototype.forEach.call(document.querySelectorAll('.reveal'), function (node) {
+    node.classList.add('pending');
+    observer.observe(node);
+  });
 }
 
 document.addEventListener('DOMContentLoaded', init);
