@@ -316,9 +316,7 @@
     }
     wrapWords(h1);
     h1.querySelectorAll(".w").forEach(function (w, i) { w.style.transitionDelay = (i * 60) + "ms"; });
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () { h1.classList.add("w-in"); });
-    });
+    setTimeout(function () { h1.classList.add("w-in"); }, 60);
   }
 
   var instrument = document.querySelector(".instrument");
