@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RecallLab — A recall trainer that learns how you forget</title>
+<meta name="description" content="RecallLab schedules reviews from your correctness, response time and confidence, retests misconceptions with different wording, and explains every scheduling decision. All data stays in your browser.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div class="brand">RecallLab</div>
+    <nav>
+      <a href="#trainer">Trainer</a>
+      <a href="#report">Report</a>
+      <a href="#method">Method</a>
+      <a href="#ethics">Ethics</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow">Memory and Cognition</p>
+    <h1>Forgetting has a pattern. Learn yours, then study against it.</h1>
+    <p class="lede">Most revision tools give every student the same schedule. RecallLab watches how <em>you</em> answer — correct or not, how fast, and how confident you felt — estimates how quickly each concept is fading for you, and brings it back just before you are likely to lose it. Every decision is explained in plain numbers.</p>
+    <div class="hero-actions">
+      <button id="start-session" class="primary" type="button">Start a focus session</button>
+      <button id="load-sample" type="button">Load a sample student</button>
+    </div>
+    <p class="small muted">The sample student is clearly labelled demonstration data so you can see the full report in under a minute. Your own data never leaves this browser.</p>
+  </section>
+
+  <section id="trainer" class="panel">
+    <div class="panel-head">
+      <h2>Focus session</h2>
+      <div class="session-controls">
+        <label>Deck
+          <select id="deck-select"></select>
+        </label>
+        <label>Session length
+          <select id="session-size">
+            <option value="5">5 questions</option>
+            <option value="8" selected>8 questions</option>
+            <option value="12">12 questions</option>
+          </select>
+        </label>
+        <span id="focus-clock" class="clock" aria-label="Focus timer">10:00</span>
+      </div>
+    </div>
+
+    <div id="session-empty" class="empty">
+      <p>No session running. Start one and RecallLab will queue misconception retests first, then the reviews most at risk of being forgotten, then new concepts.</p>
+    </div>
+
+    <div id="session-live" hidden>
+      <div class="session-meta">
+        <span id="session-progress"></span>
+        <span id="session-kind" class="tag"></span>
+        <span id="session-concept" class="muted"></span>
+      </div>
+      <div class="progress-track"><div id="progress-bar"></div></div>
+      <p id="question-prompt" class="prompt"></p>
+
+      <fieldset class="confidence">
+        <legend>Before you answer: how sure are you?</legend>
+        <div id="confidence-options" class="confidence-options"></div>
+      </fieldset>
+
+      <div id="answer-options" class="options"></div>
+      <div id="feedback" class="feedback" hidden></div>
+      <div class="session-actions">
+        <button id="next-question" class="primary" type="button" hidden>Next question</button>
+        <button id="end-session" type="button">End session</button>
+      </div>
+    </div>
+
+    <div id="session-done" class="empty" hidden></div>
+  </section>
+
+  <section id="report" class="panel">
+    <div class="panel-head">
+      <h2>Your memory report</h2>
+      <div class="report-actions">
+        <button id="export-data" type="button">Export my data (JSON)</button>
+        <button id="clear-data" type="button">Clear everything</button>
+      </div>
+    </div>
+    <p id="sample-banner" class="banner" hidden>Showing the labelled sample student. Start your own session or clear everything to replace it with your data.</p>
+    <div id="report-body"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Add your own concept</h2>
+    <p class="muted">Your cards are stored only in this browser and join the same adaptive schedule. Write one wrong option that captures the mistake you personally keep making, and name that misconception.</p>
+    <form id="add-card-form" class="add-card">
+      <label>Concept name <input name="concept" required maxlength="60" placeholder="e.g. Osmosis direction"></label>
+      <label>Question <input name="prompt" required maxlength="240" placeholder="Water moves across a semipermeable membrane towards..."></label>
+      <label>Correct answer <input name="correct" required maxlength="160"></label>
+      <label>Tempting wrong answer <input name="wrong" required maxlength="160"></label>
+      <label>Misconception it reveals <input name="misconception" required maxlength="80" placeholder="e.g. water follows the solute name, not concentration"></label>
+      <button class="primary" type="submit">Add concept</button>
+    </form>
+    <p id="add-card-note" class="small muted"></p>
+  </section>
+
+  <section id="method" class="panel">
+    <h2>How the model works, honestly</h2>
+    <div class="columns">
+      <div>
+        <h3>What it is</h3>
+        <p>An interpretable statistical model, fitted to you as you answer. Each concept carries an estimated <strong>memory stability</strong>: the number of days until your predicted recall falls to 90 percent, using a power-law forgetting curve. A correct, fast, confident answer grows stability more than a slow, unsure one; a correct guess barely grows it at all; a wrong answer cuts it and brings the concept back in ten minutes.</p>
+        <p>On top of that, one personal <strong>forgetting-rate multiplier</strong> is learned by comparing predicted recall against what actually happened. If you keep remembering things the model expected you to forget, your intervals lengthen. If you forget sooner than predicted, they shrink.</p>
+      </div>
+      <div>
+        <h3>What it is not</h3>
+        <p>It is not a neural network, it does not read your brain, and it makes no claim about your intelligence, cognition or health. It is a study-scheduling model whose inputs are your answers, your response times and your stated confidence — nothing else. Every scheduling decision shows its reasoning and numbers, and the same history always produces the same schedule.</p>
+        <p>Wrong answers are matched to known misconceptions. The retest uses <strong>different wording</strong>, so passing it shows you fixed the idea, not that you memorised the question.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="ethics" class="panel">
+    <h2>Ethics and limits</h2>
+    <ul class="plain-list">
+      <li><strong>Not a medical tool.</strong> RecallLab does not diagnose, screen for, or treat any memory or cognitive condition, and its numbers must not be read as a measure of cognitive health. Anyone worried about their memory should talk to a qualified clinician.</li>
+      <li><strong>Privacy by architecture.</strong> There is no account and no server. Answers, timings and confidence ratings are stored only in this browser's local storage, can be exported by you, and can be erased with one button.</li>
+      <li><strong>Honest uncertainty.</strong> Confidence is self-reported and response time is noisy; the model treats both as weak evidence, bounds how far they can move your schedule, and shows its prediction error in the report.</li>
+      <li><strong>No dark patterns.</strong> No streak-shaming, no infinite feed, no notifications. Sessions are short, finite, and end with a report.</li>
+      <li><strong>Accessibility.</strong> Full keyboard operation, visible focus, and text that does not rely on colour alone to convey right or wrong.</li>
+    </ul>
+  </section>
+
+  <footer class="site-footer">
+    <p>RecallLab — built for the NeuroAI Hackathon, Memory and Cognition track. Study material only; not medical advice.</p>
+  </footer>
+</main>
+
+<script src="src/engine.js"></script>
+<script src="src/data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
