@@ -32,7 +32,8 @@ test('intervalForTarget solves the forgetting curve', () => {
   const interval = engine.intervalForTarget(4, 0.9);
   assert.ok(Math.abs(interval - 4) < 1e-9);
   assert.ok(Math.abs(engine.retrievability(interval, 4) - 0.9) < 1e-9);
-  assert.ok(engine.intervalForTarget(4, 0.8) > interval);
+  assert.ok(engine.intervalForTarget(4, 0.85) > interval);
+  assert.ok(engine.intervalForTarget(4, 0.95) < interval);
 });
 
 test('fast confident recall earns a longer interval than slow unsure recall', () => {
@@ -224,4 +225,80 @@ test('explanations always state the scheduling reason with numbers', () => {
   const result = grade(freshState(), freshModel(), {});
   assert.match(result.explanation, /stability/);
   assert.match(result.explanation, /90 percent/);
+});
+
+test('retention targets 85/90/95 solve intervals exactly and order by review load', () => {
+  const intervals = {};
+  for (const target of [0.85, 0.9, 0.95]) {
+    const result = grade(freshState(), engine.createLearnerModel(target), {});
+    intervals[target] = result.intervalDays;
+    assert.equal(result.targetRetention, target);
+    assert.equal(result.model.targetRetention, target);
+    const recallAtDue = engine.retrievability(
+      result.intervalDays, result.state.stability * result.model.alpha);
+    assert.ok(Math.abs(recallAtDue - target) < 1e-9,
+      'recall at due should equal target ' + target + ', got ' + recallAtDue);
+    assert.match(result.explanation, new RegExp(Math.round(target * 100) + ' percent'));
+  }
+  // Higher target = earlier review = more review load. No exceptions.
+  assert.ok(intervals[0.95] < intervals[0.9]);
+  assert.ok(intervals[0.9] < intervals[0.85]);
+  // Exact ratios from the curve: interval scales with (1/target - 1).
+  const ratio = intervals[0.85] / intervals[0.95];
+  const expected = (1 / 0.85 - 1) / (1 / 0.95 - 1);
+  assert.ok(Math.abs(ratio - expected) < 1e-9);
+});
+
+test('invalid retention targets fall back to 90 percent, never schedule nonsense', () => {
+  for (const bad of [0.5, 0.99, 1, 0, -1, 'high', undefined, null, NaN]) {
+    assert.equal(engine.normalizeTarget(bad), 0.9, String(bad));
+  }
+  assert.deepEqual(engine.RETENTION_TARGETS, [0.85, 0.9, 0.95]);
+  const result = grade(freshState(), freshModel(), { targetRetention: 0.5 });
+  assert.equal(result.targetRetention, 0.9);
+});
+
+test('target persists through grading and learner-model updates', () => {
+  let model = engine.createLearnerModel(0.95);
+  let state = freshState();
+  let now = T0;
+  for (let i = 0; i < 3; i += 1) {
+    const result = grade(state, model, { now });
+    assert.equal(result.model.targetRetention, 0.95);
+    state = result.state;
+    model = result.model;
+    now = state.due;
+  }
+  const updated = engine.updateLearnerModel(model, 0.9, true);
+  assert.equal(updated.targetRetention, 0.95);
+});
+
+test('changing target reschedules review cards but never delays a pending retest', () => {
+  const learned = grade(freshState(), engine.createLearnerModel(0.9), {});
+  const failed = grade(engine.createCardState('card-2'), engine.createLearnerModel(0.9), {
+    correct: false, misconception: 'tag', now: T0
+  });
+  const states = { 'card-1': learned.state, 'card-2': failed.state };
+  const model = learned.model;
+
+  const safer = engine.rescheduleForTarget(states, model, 0.95, T0);
+  assert.equal(safer.targetRetention, 0.95);
+  assert.equal(safer.model.targetRetention, 0.95);
+  assert.equal(safer.changed, 1);
+  assert.ok(safer.states['card-1'].due < learned.state.due, '95% reviews earlier');
+  assert.equal(safer.states['card-2'].due, failed.state.due, 'retest due unchanged');
+  // Inputs are not mutated.
+  assert.equal(states['card-1'].due, learned.state.due);
+
+  const lighter = engine.rescheduleForTarget(states, model, 0.85, T0);
+  assert.ok(lighter.states['card-1'].due > learned.state.due, '85% reviews later');
+  const recallAtNewDue = engine.retrievability(
+    (lighter.states['card-1'].due - learned.state.lastReview) / DAY,
+    learned.state.stability * model.alpha);
+  assert.ok(Math.abs(recallAtNewDue - 0.85) < 1e-9);
+});
+
+test('summary reports the chosen retention target', () => {
+  const summary = engine.summarize([], {}, [], engine.createLearnerModel(0.85), T0);
+  assert.equal(summary.targetRetention, 0.85);
 });

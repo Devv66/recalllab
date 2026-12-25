@@ -23,6 +23,7 @@ function loadStore() {
     if (!parsed || typeof parsed !== 'object') return emptyStore();
     parsed.states = parsed.states || {};
     parsed.model = parsed.model || engine.createLearnerModel();
+    parsed.model.targetRetention = engine.normalizeTarget(parsed.model.targetRetention);
     parsed.history = parsed.history || [];
     parsed.customCards = parsed.customCards || [];
     return parsed;
@@ -318,6 +319,7 @@ function loadSample() {
   // Deterministic labelled demonstration data: a student two weeks in,
   // with one resolved misconception and one still active.
   var fresh = emptyStore();
+  fresh.model = engine.createLearnerModel(store.model.targetRetention);
   var now = Date.now();
   var script = [
     // cardId, daysAgo, correct, confidence, responseMs, misconception
@@ -424,6 +426,7 @@ function renderReport() {
   body.innerHTML =
     '<div class="stats">' +
       stat(pct(summary.predictedRetention), 'Predicted recall of studied concepts right now') +
+      stat(pct(summary.targetRetention), 'Your retention target: reviews are scheduled at this predicted recall') +
       stat(summary.studied + ' / ' + summary.totalConcepts, 'Concepts studied') +
       stat(String(summary.dueNow), 'Reviews due now') +
       stat(pct(summary.accuracy), 'Accuracy across ' + summary.answers + ' answers') +
@@ -507,7 +510,26 @@ function clearData() {
 
 /* ---------------- wiring ---------------- */
 
+function applyRetentionTarget() {
+  var target = engine.normalizeTarget(parseFloat(el('retention-target').value));
+  var result = engine.rescheduleForTarget(store.states, store.model, target, Date.now());
+  store.states = result.states;
+  store.model = result.model;
+  saveStore();
+  el('target-note').textContent =
+    'Retention target set to ' + Math.round(target * 100) + '%. ' +
+    result.changed + ' studied concept(s) rescheduled to the new target; ' +
+    'pending misconception retests keep their due time. ' +
+    (target === 0.85 ? 'Expect fewer reviews and more forgetting between them.'
+      : target === 0.95 ? 'Expect earlier, more frequent reviews and less forgetting.'
+      : 'Balanced review load.');
+  renderReport();
+}
+
 function init() {
+  var targetSelect = el('retention-target');
+  targetSelect.value = String(engine.normalizeTarget(store.model.targetRetention));
+  targetSelect.addEventListener('change', applyRetentionTarget);
   var select = el('deck-select');
   var all = document.createElement('option');
   all.value = 'all';
@@ -528,6 +550,18 @@ function init() {
   el('clear-data').addEventListener('click', clearData);
   renderReport();
   setupReveal();
+  // Deep link for judges and screenshots: ?sample=report loads the
+  // labelled sample student straight into the report view.
+  if (/[?&]sample=report/.test(window.location.search)) {
+    loadSample();
+    Array.prototype.forEach.call(document.querySelectorAll('.reveal'), function (node) {
+      node.classList.remove('pending');
+      node.classList.add('in');
+    });
+    window.setTimeout(function () {
+      el('report').scrollIntoView({ behavior: 'instant', block: 'start' });
+    }, 150);
+  }
 }
 
 /* Gentle entrance for sections; skipped entirely for reduced motion

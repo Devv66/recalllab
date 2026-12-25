@@ -11,11 +11,17 @@ explicit next step.
 
 ## Unit tests
 
-`npm test` — 15 tests, 15 passing. They cover:
+`npm test` — 20 tests, 20 passing. They cover:
 
 - The forgetting curve: retrievability is 90% exactly when elapsed time
   equals stability, and decays monotonically.
-- Interval solving: the scheduled interval lands on the 90% target.
+- Interval solving: the scheduled interval lands exactly on the chosen
+  retention target at 85%, 90% and 95% (predicted recall at the due date
+  equals the target), intervals order 95% < 90% < 85% with the exact
+  curve ratios, invalid targets fall back to 90%, the target persists
+  through grading and model updates, and changing the target reschedules
+  review-stage cards to the new target without delaying a pending
+  misconception retest and without mutating the inputs.
 - Signal use: fast confident recall earns a longer interval than slow
   unsure recall; a correct guess is flagged fragile and kept short.
 - Failure handling: a wrong answer cuts stability, returns in 10 minutes,
@@ -40,25 +46,33 @@ initial stability the engine cannot observe. True memory follows the same
 power-law forgetting family the engine assumes; a successful recall grows
 true stability (more when retrieval was effortful), a failure cuts it.
 Response time and confidence are simulated as noisy correlates of true
-recall strength. Two policies face identical simulated learners:
+recall strength. Four policies face identical simulated learners: the same
+400 pre-generated learners and the same per-learner outcome random stream,
+so differences come from the policy, not from different simulated students.
 
-| Policy | Reviews / learner | Failures / learner | Failure rate | Mean predicted retention, day 60 | Items at >=80% recall, day 60 |
+| Policy | Reviews / learner | Failures / learner | Failure rate | Mean retention, day 60 | Items at >=80% recall, day 60 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| RecallLab adaptive | 61.1 | 7.1 | 11.7% | 93.9% | 99.3% |
-| Fixed 1-3-7-14-30 | 72.3 | 6.2 | 8.6% | 98.3% | 99.5% |
+| RecallLab adaptive, 85% target | 57.3 | 8.8 | 15.3% | 90.4% | 95.3% |
+| RecallLab adaptive, 90% target | 62.0 | 7.6 | 12.2% | 94.0% | 99.3% |
+| RecallLab adaptive, 95% target | 66.1 | 5.2 | 7.9% | 95.0% | 100% |
+| Fixed 1-3-7-14-30 | 72.3 | 6.2 | 8.6% | 98.3% | 99.6% |
 
-Mean learned forgetting-rate multiplier at day 60: 0.90x.
+Mean learned forgetting-rate multiplier at day 60: 0.95x (85% target),
+0.87x (90%), 0.83x (95%).
 
 ### Reading these numbers honestly
 
-The adaptive policy does what it is designed to do: it holds retention
-near its 90% target while asking for about 15% fewer reviews than the
-fixed schedule (61.1 vs 72.3 per learner over 60 days). The fixed schedule
-buys higher retention (98.3% vs 93.9%) by reviewing more often than the
-target requires, and it fails less often per review. Which trade-off a
-student prefers depends on whether their constraint is time or maximum
-retention; RecallLab's report shows the target and the model's own
-prediction error so the student can judge.
+The target setting does what it promises, monotonically: raising the target
+from 85% to 90% to 95% increases reviews per learner (57.3, 62.0, 66.1),
+raises day-60 retention (90.4%, 94.0%, 95.0%) and lowers the failure rate
+(15.3%, 12.2%, 7.9%). There is no free lunch in either direction, which is
+exactly the trade-off the student is choosing. At the balanced 90% target
+the adaptive policy asks for about 14% fewer reviews than the fixed schedule
+(62.0 vs 72.3 per learner over 60 days); the fixed schedule buys higher
+retention (98.3% vs 94.0%) by reviewing more often than any of the three
+targets requires. Which trade-off a student prefers depends on whether their
+constraint is time or maximum retention; RecallLab's report shows the chosen
+target and the model's own prediction error so the student can judge.
 
 The simulation shares the engine's forgetting-curve assumption, so it
 cannot validate that assumption against real human memory. It validates

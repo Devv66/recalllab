@@ -21,6 +21,17 @@
 
   var DAY_MS = 24 * 60 * 60 * 1000;
   var TARGET_RETENTION = 0.9;
+  // The only retention targets the product offers. 85% trades more
+  // forgetting for fewer reviews; 95% trades more reviews for safety.
+  var RETENTION_TARGETS = [0.85, 0.9, 0.95];
+
+  function normalizeTarget(target) {
+    var value = Number(target);
+    for (var i = 0; i < RETENTION_TARGETS.length; i += 1) {
+      if (Math.abs(value - RETENTION_TARGETS[i]) < 1e-9) return RETENTION_TARGETS[i];
+    }
+    return TARGET_RETENTION;
+  }
   var RELEARN_MS = 10 * 60 * 1000;
 
   function clamp(value, min, max) {
@@ -46,7 +57,8 @@
   }
 
   function intervalForTarget(stabilityDays, target) {
-    var goal = target || TARGET_RETENTION;
+    var goal = target === undefined || target === null
+      ? TARGET_RETENTION : normalizeTarget(target);
     if (stabilityDays <= 0) return 0;
     return 9 * stabilityDays * (1 / goal - 1);
   }
@@ -67,8 +79,9 @@
     };
   }
 
-  function createLearnerModel() {
+  function createLearnerModel(targetRetention) {
     return {
+      targetRetention: normalizeTarget(targetRetention),
       // Personal forgetting-rate multiplier. Above 1 means this student
       // remembers longer than the default model expects; below 1 means
       // they forget faster and intervals shrink. Learned online from
@@ -90,7 +103,8 @@
     var next = {
       alpha: model.alpha,
       observations: model.observations,
-      predictionErrorSum: model.predictionErrorSum
+      predictionErrorSum: model.predictionErrorSum,
+      targetRetention: normalizeTarget(model.targetRetention)
     };
     if (predictedR === null || predictedR === undefined) return next;
     var error = (correct ? 1 : 0) - predictedR;
@@ -111,11 +125,14 @@
   /*
    * Grade one answer and reschedule the concept.
    * input: { correct, responseMs, confidence (1-4), misconception (tag or
-   * null), isVariant (this was the differently-worded retest), now }
+   * null), isVariant (this was the differently-worded retest), now,
+   * targetRetention (0.85 | 0.9 | 0.95; defaults to the model's target) }
    * Returns { state, model, explanation, predictedR, intervalDays }.
    */
   function gradeAnswer(state, model, input) {
     var now = input.now;
+    var targetRetention = normalizeTarget(
+      input.targetRetention !== undefined ? input.targetRetention : model.targetRetention);
     var confidence = clamp(input.confidence || 2, 1, 4);
     var responseMs = Math.max(0, input.responseMs || 0);
     var speed = speedLabel(responseMs);
@@ -127,6 +144,7 @@
     }
 
     var nextModel = updateLearnerModel(model, predictedR, input.correct);
+    nextModel.targetRetention = targetRetention;
 
     var next = JSON.parse(JSON.stringify(state));
     next.reps += 1;
@@ -179,14 +197,18 @@
         next.stability = Math.min(next.stability, Math.max(previousStability, 0.6));
         reasons.push('the answer was correct but marked as a guess, so the interval stays short');
       }
-      intervalDays = clamp(
-        intervalForTarget(next.stability * nextModel.alpha), 0.01, 180);
+      var uncappedInterval = intervalForTarget(
+        next.stability * nextModel.alpha, targetRetention);
+      intervalDays = clamp(uncappedInterval, 0.01, 730);
       next.due = now + intervalDays * DAY_MS;
       reasons.push('correct in ' + round(responseMs / 1000, 1) + 's while ' +
         CONFIDENCE_LABELS[confidence] + ': stability ' + round(previousStability, 2) +
         'd to ' + round(next.stability, 2) + 'd');
       reasons.push('next review in ' + round(intervalDays, 1) +
-        'd, when predicted recall reaches 90 percent');
+        'd, when predicted recall reaches ' + Math.round(targetRetention * 100) +
+        ' percent (your chosen retention target)' +
+        (uncappedInterval > 730
+          ? '; capped at 730d, so predicted recall then will be above target' : ''));
 
       if (input.isVariant && state.variantPending) {
         next.variantPending = false;
@@ -205,9 +227,44 @@
       state: next,
       model: nextModel,
       predictedR: predictedR,
+      targetRetention: targetRetention,
       intervalDays: intervalDays,
       explanation: reasons.join('; ') + '.'
     };
+  }
+
+  /*
+   * Change the retention target and reschedule honestly: every studied
+   * card in review stage gets a new due date recomputed from its last
+   * review, stability and the personal multiplier at the new target.
+   * Cards in the 10-minute relearn step (including pending misconception
+   * retests) keep their due time; changing a target must not delay a
+   * retest that is already owed. Returns new objects; inputs untouched.
+   */
+  function rescheduleForTarget(states, model, targetRetention, now) {
+    var target = normalizeTarget(targetRetention);
+    var nextModel = {
+      alpha: model.alpha,
+      observations: model.observations,
+      predictionErrorSum: model.predictionErrorSum,
+      targetRetention: target
+    };
+    var nextStates = {};
+    var changed = 0;
+    Object.keys(states).forEach(function (id) {
+      var state = states[id];
+      var copy = JSON.parse(JSON.stringify(state));
+      if (state && state.reps > 0 && state.stage === 'review' &&
+          !state.variantPending && state.lastReview !== null && state.stability > 0) {
+        var intervalDays = clamp(
+          intervalForTarget(state.stability * model.alpha, target), 0.01, 730);
+        var due = state.lastReview + intervalDays * DAY_MS;
+        if (due !== state.due) changed += 1;
+        copy.due = due;
+      }
+      nextStates[id] = copy;
+    });
+    return { states: nextStates, model: nextModel, targetRetention: target, changed: changed };
   }
 
   /*
@@ -304,6 +361,7 @@
       accuracy: history.length ? correct / history.length : null,
       avgResponseMs: avgResponseMs,
       predictedRetention: retentionCount ? retentionSum / retentionCount : null,
+      targetRetention: normalizeTarget(model.targetRetention),
       alpha: model.alpha,
       modelObservations: model.observations,
       meanPredictionError: model.observations
@@ -314,6 +372,9 @@
   return {
     DAY_MS: DAY_MS,
     TARGET_RETENTION: TARGET_RETENTION,
+    RETENTION_TARGETS: RETENTION_TARGETS,
+    normalizeTarget: normalizeTarget,
+    rescheduleForTarget: rescheduleForTarget,
     RELEARN_MS: RELEARN_MS,
     CONFIDENCE_LABELS: CONFIDENCE_LABELS,
     clamp: clamp,

@@ -30,11 +30,15 @@ tests whether you memorised the wording.
 
 ## How it works
 
-- **Adaptive scheduling model.** Each concept carries an estimated memory
-  stability: days until predicted recall falls to 90%, under a power-law
-  forgetting curve. Correct, fast, confident recall grows stability most;
-  a correct guess barely grows it; a wrong answer cuts it and returns the
-  concept in ten minutes.
+- **Adaptive scheduling model with a chosen retention target.** Each concept
+  carries an estimated memory stability: days until predicted recall falls to
+  90%, under a power-law forgetting curve. The student picks the scheduling
+  target — **85%, 90% or 95%** predicted recall — and every interval is solved
+  from that target, so 85% means fewer reviews and more forgetting, 95% means
+  earlier reviews and less forgetting. Changing the target reschedules studied
+  concepts immediately and never delays a pending misconception retest.
+  Correct, fast, confident recall grows stability most; a correct guess barely
+  grows it; a wrong answer cuts it and returns the concept in ten minutes.
 - **Personal forgetting rate.** One multiplier per student is learned
   online by comparing predicted recall against what actually happened.
   Remember what the model expected you to forget and your intervals
@@ -76,15 +80,20 @@ notifications or other dark patterns.
 
 ## Evidence
 
-- `npm test` — 15 unit tests, 15 passing (forgetting curve, interval
-  solving, signal use, misconception lifecycle, personal adaptation,
+- `npm test` — 20 unit tests, 20 passing (forgetting curve, interval
+  solving at all three retention targets with exact recall-at-due, invalid
+  target fallback, target persistence, rescheduling on target change without
+  delaying retests, signal use, misconception lifecycle, personal adaptation,
   determinism, queue order, calibration, forecast, card well-formedness).
 - `npm run evaluate` — reproducible synthetic simulation (400 simulated
-  learners, 12 concepts, 60 days): the adaptive policy held mean predicted
-  retention at 93.9% with 61.1 reviews per learner, versus 98.3% at 72.3
-  reviews for a fixed 1-3-7-14-30 schedule — about 15% fewer reviews for
-  retention held near the 90% target. This is simulation, not real-student
-  evidence; see [EVALUATION.md](EVALUATION.md) for assumptions and limits.
+  learners, 12 concepts, 60 days, identical learners and outcome streams for
+  every policy). The three targets behave as the trade-off promises:
+  85% held mean day-60 retention at 90.4% with 57.3 reviews per learner,
+  90% at 94.0% with 62.0 reviews, and 95% at 95.0% with 66.1 reviews,
+  versus 98.3% at 72.3 reviews for a fixed 1-3-7-14-30 schedule. Higher
+  target, more reviews, higher retention, lower failure rate (15.3% / 12.2%
+  / 7.9%). This is simulation, not real-student evidence; see
+  [EVALUATION.md](EVALUATION.md) for assumptions and limits.
 
 ## Run it
 
@@ -108,11 +117,12 @@ npm run evaluate
   with misconception-tagged distractors and variant questions.
 - `tests/engine.test.js` — unit tests.
 - `scripts/evaluate.js` — synthetic evaluation.
-- `EVALUATION.md`, `SUBMISSION.md` — evidence and hackathon write-up.
+- `EVALUATION.md`, `SUBMISSION.md`, `PORTFOLIO-PACK.md` — evidence, write-up and portfolio copy.
+- `screenshots/` — real screenshots of the shipped UI (SVG, PNG embedded).
 
 ## Next steps
 
 Real-student validation against a fixed-schedule control; prerequisite
-structure between concepts; more decks authored with teachers; an optional
-retention-target setting so students can trade review load against
-retention explicitly.
+structure between concepts; more decks authored with teachers. The
+retention-target setting (85/90/95%) is shipped and simulation-checked;
+whether real students choose it well is part of the validation question.

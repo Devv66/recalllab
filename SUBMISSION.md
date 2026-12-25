@@ -28,7 +28,10 @@ them. RecallLab is built against exactly that failure.
   stability (days until predicted recall falls to 90%, power-law
   forgetting curve) and learns one **personal forgetting-rate multiplier**
   by comparing predicted recall against what actually happened. Intervals
-  stretch or shrink to the individual student.
+  stretch or shrink to the individual student, and the student chooses the
+  **retention target — 85%, 90% or 95%** predicted recall — that every
+  interval is solved from. Changing the target reschedules studied concepts
+  immediately and never delays a pending misconception retest.
 - Every wrong option is tagged with the **misconception** it reveals. A
   miss queues a retest in **different wording**; only passing that clears
   the misconception, so the idea is checked, not the phrasing.
@@ -64,17 +67,19 @@ streaks, notifications or dark patterns.
 
 ## Evidence
 
-- **15 unit tests, 15 passing**: forgetting curve and interval solving,
-  signal use (fast/confident vs slow/unsure vs correct guess), failure
-  handling and misconception lifecycle, personal-multiplier adaptation in
-  both directions with bounds, determinism, queue order, calibration,
-  forecast, and deck well-formedness.
+- **20 unit tests, 20 passing**: forgetting curve and interval solving at
+  all three retention targets (predicted recall at the due date equals the
+  target exactly), invalid-target fallback, target persistence and
+  rescheduling without delaying retests, signal use (fast/confident vs
+  slow/unsure vs correct guess), failure handling and misconception
+  lifecycle, personal-multiplier adaptation in both directions with bounds,
+  determinism, queue order, calibration, forecast, and deck well-formedness.
 - **Reproducible synthetic evaluation** (400 simulated learners, 12
-  concepts, 60 days, fixed seed): adaptive scheduling held mean predicted
-  retention at **93.9%** with **61.1 reviews per learner**, versus **98.3%**
-  at **72.3 reviews** for a fixed 1-3-7-14-30 schedule — about 15% fewer
-  reviews for retention held near the 90% design target, with 99.3% of
-  items still at 80%+ predicted recall on day 60.
+  concepts, 60 days, fixed seed, identical learners and outcome streams for
+  every policy): the three targets trade review load against retention
+  monotonically — **85%**: 90.4% day-60 retention at 57.3 reviews per learner;
+  **90%**: 94.0% at 62.0 reviews; **95%**: 95.0% at 66.1 reviews — versus
+  **98.3%** at **72.3 reviews** for a fixed 1-3-7-14-30 schedule.
 - Honest limit: this is simulation under stated assumptions, not
   real-student evidence. EVALUATION.md documents the assumptions, the
   trade-off (the fixed schedule retains more by reviewing more), and the
@@ -91,9 +96,8 @@ claims were checked against the tests and simulation above.
 ## What's next
 
 Classroom validation with real students against a fixed-schedule control,
-measuring delayed-test performance; prerequisite structure between
-concepts; teacher-authored decks; an explicit retention-target setting so
-students choose their own review-load trade-off.
+measuring delayed-test performance and whether students choose a retention
+target well; prerequisite structure between concepts; teacher-authored decks.
 
 ## Links
 

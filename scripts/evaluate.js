@@ -58,8 +58,8 @@ function applyTrueOutcome(item, correct, rAtReview) {
   }
 }
 
-function simulateAdaptive(learner, rng) {
-  let model = engine.createLearnerModel();
+function simulateAdaptive(learner, rng, targetRetention) {
+  let model = engine.createLearnerModel(targetRetention);
   const states = learner.items.map((_, i) => engine.createCardState('item-' + i));
   const dueDay = new Array(ITEMS).fill(0);
   let reviews = 0;
@@ -143,17 +143,32 @@ function finalRetention(learner) {
   };
 }
 
-function run(policy) {
+function copyLearner(learner) {
+  return {
+    trueAlpha: learner.trueAlpha,
+    items: learner.items.map((item) => ({ trueStability: item.trueStability, lastDay: 0 }))
+  };
+}
+
+const BASE_LEARNERS = (() => {
   const rng = mulberry32(20261224);
+  const learners = [];
+  for (let n = 0; n < LEARNERS; n += 1) learners.push(makeLearner(rng));
+  return learners;
+})();
+
+function run(policy, targetRetention) {
   let reviews = 0;
   let failures = 0;
   let retention = 0;
   let above80 = 0;
   let alphaSum = 0;
   for (let n = 0; n < LEARNERS; n += 1) {
-    const learner = makeLearner(rng);
+    const learner = copyLearner(BASE_LEARNERS[n]);
+    // Same outcome stream for this learner under every policy.
+    const rng = mulberry32(987654321 + n);
     const outcome = policy === 'adaptive'
-      ? simulateAdaptive(learner, rng)
+      ? simulateAdaptive(learner, rng, targetRetention)
       : simulateFixed(learner, rng);
     const final = finalRetention(learner);
     reviews += outcome.reviews;
@@ -163,7 +178,8 @@ function run(policy) {
     if (outcome.finalAlpha) alphaSum += outcome.finalAlpha;
   }
   return {
-    policy,
+    policy: policy === 'adaptive' ? 'adaptive-' + Math.round(targetRetention * 100) : policy,
+    targetRetention: policy === 'adaptive' ? targetRetention : null,
     learners: LEARNERS,
     itemsPerLearner: ITEMS,
     days: DAYS,
@@ -176,11 +192,11 @@ function run(policy) {
   };
 }
 
-const results = [run('adaptive'), run('fixed')];
+const results = [run('adaptive', 0.85), run('adaptive', 0.9), run('adaptive', 0.95), run('fixed')];
 console.log('Synthetic evaluation (seed 20261224) -- not real-student evidence');
 results.forEach((r) => {
   console.log(
-    r.policy.padEnd(9) +
+    r.policy.padEnd(13) +
     ' reviews/learner ' + r.reviewsPerLearner +
     ' | failures/learner ' + r.failuresPerLearner +
     ' | failure rate ' + r.failureRate +
