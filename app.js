@@ -145,6 +145,7 @@ function updateDial(retention) {
     needle.classList.add('is-idle');
     needle.style.transform = 'rotate(-90deg)';
     arc.style.strokeDashoffset = '251.3';
+    dialShownPercent = null;
     value.textContent = '—';
     caption.textContent =
       'Predicted recall of studied concepts. Answer a few questions and this dial reads your own pattern.';
@@ -154,7 +155,9 @@ function updateDial(retention) {
   needle.classList.remove('is-idle');
   needle.style.transform = 'rotate(' + (-90 + fraction * 180) + 'deg)';
   arc.style.strokeDashoffset = String(251.3 * (1 - fraction));
-  value.textContent = Math.round(fraction * 100) + '%';
+  countUp(value, dialShownPercent === null ? 0 : dialShownPercent,
+    fraction * 100, 950, function (v) { return Math.round(v) + '%'; });
+  dialShownPercent = fraction * 100;
   caption.textContent =
     'Predicted recall of your studied concepts right now, from your own answers on this device.';
 }
@@ -185,6 +188,10 @@ function showQuestion() {
   el('question-prompt').textContent = question.prompt;
   el('feedback').hidden = true;
   el('next-question').hidden = true;
+  var live = el('session-live');
+  live.classList.remove('q-in');
+  void live.offsetWidth;
+  live.classList.add('q-in');
 
   var confidenceBox = el('confidence-options');
   confidenceBox.innerHTML = '';
@@ -392,8 +399,9 @@ function renderReport() {
   var dayNames = ['Today', 'Tomorrow', 'Day 3', 'Day 4', 'Day 5', 'Day 6', 'Day 7'];
   var forecastBars = forecastCounts.map(function (count, i) {
     return '<div class="bar-row"><span>' + dayNames[i] + '</span>' +
-      '<div class="bar-track"><div class="bar-fill" style="width:' +
-      Math.round((count / forecastMax) * 100) + '%"></div></div>' +
+      '<div class="bar-track"><div class="bar-fill" data-fill="' +
+      (count / forecastMax).toFixed(3) + '" style="--fill:' +
+      (count / forecastMax).toFixed(3) + '"></div></div>' +
       '<span>' + count + '</span></div>';
   }).join('');
 
@@ -447,6 +455,7 @@ function renderReport() {
     '<h3>Concept by concept</h3>' +
     '<table><thead><tr><th>Concept</th><th>Predicted recall</th><th>Stability</th><th>Reps</th><th>Lapses</th><th>Active misconception</th><th>Next review</th></tr></thead><tbody>' +
       conceptRows + '</tbody></table>';
+  refreshReportMotion();
 }
 
 function stat(value, label) {
@@ -508,6 +517,148 @@ function clearData() {
   renderReport();
 }
 
+/* ---------------- motion: count-up, tilt, parallax ----------------
+   Transform/opacity only, requestAnimationFrame driven, and every
+   effect is skipped when the user prefers reduced motion. */
+
+var motionReduced = Boolean(window.matchMedia &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+var dialShownPercent = null;
+
+function easeButter(t) { return 1 - Math.pow(1 - t, 4); }
+
+function countUp(node, from, to, duration, format) {
+  if (!node) return;
+  if (node._countRaf) window.cancelAnimationFrame(node._countRaf);
+  if (motionReduced || from === to) {
+    node.textContent = format(to);
+    return;
+  }
+  var started = null;
+  var step = function (now) {
+    if (started === null) started = now;
+    var t = Math.min(1, (now - started) / duration);
+    node.textContent = format(from + (to - from) * easeButter(t));
+    if (t < 1) node._countRaf = window.requestAnimationFrame(step);
+  };
+  node._countRaf = window.requestAnimationFrame(step);
+}
+
+function countHeroStats() {
+  Array.prototype.forEach.call(
+    document.querySelectorAll('.hero-stats dt[data-count]'), function (node) {
+      var target = parseFloat(node.getAttribute('data-count'));
+      var kind = node.getAttribute('data-count-format');
+      var format = function (v) {
+        var n = Math.round(v);
+        if (kind === 'targets') return '85/90/' + n + '%';
+        if (kind === 'tests') return n + '/20';
+        if (kind === 'wordings') return n + ' wordings';
+        return String(n);
+      };
+      if (target > 0) {
+        window.setTimeout(function () { countUp(node, 0, target, 1150, format); }, 650);
+      }
+    });
+}
+
+function countReportStats() {
+  Array.prototype.forEach.call(
+    document.querySelectorAll('.stats .stat .value'), function (node) {
+      var text = node.textContent.trim();
+      var pair = text.match(/^(\d+) \/ (\d+)$/);
+      var single = text.match(/^(\d+(?:\.\d+)?)(%|x)?$/);
+      if (pair) {
+        var total = pair[2];
+        countUp(node, 0, parseInt(pair[1], 10), 900, function (v) {
+          return Math.round(v) + ' / ' + total;
+        });
+      } else if (single) {
+        var decimals = single[1].indexOf('.') >= 0
+          ? single[1].split('.')[1].length : 0;
+        var suffix = single[2] || '';
+        countUp(node, 0, parseFloat(single[1]), 900, function (v) {
+          return v.toFixed(decimals) + suffix;
+        });
+      }
+    });
+}
+
+function bindTilt(node, maxDeg) {
+  if (!node || node.classList.contains('tilt')) return;
+  node.classList.add('tilt');
+  var raf = null;
+  node.addEventListener('pointermove', function (event) {
+    if (raf) return;
+    raf = window.requestAnimationFrame(function () {
+      raf = null;
+      var rect = node.getBoundingClientRect();
+      var px = (event.clientX - rect.left) / rect.width - 0.5;
+      var py = (event.clientY - rect.top) / rect.height - 0.5;
+      node.style.setProperty('--ry', (px * maxDeg * 2).toFixed(2) + 'deg');
+      node.style.setProperty('--rx', (-py * maxDeg * 2).toFixed(2) + 'deg');
+      node.style.setProperty('--lift', '-3px');
+    });
+  });
+  node.addEventListener('pointerleave', function () {
+    node.style.setProperty('--rx', '0deg');
+    node.style.setProperty('--ry', '0deg');
+    node.style.setProperty('--lift', '0px');
+  });
+}
+
+function setupMotion() {
+  countHeroStats();
+  if (motionReduced) return;
+  var finePointer = window.matchMedia &&
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (finePointer) {
+    bindTilt(document.querySelector('.instrument'), 2.2);
+    Array.prototype.forEach.call(
+      document.querySelectorAll('.method-card, .privacy-card'),
+      function (node) { bindTilt(node, 1.6); });
+  }
+  /* Gentle scroll parallax inside the instrument card. */
+  var hero = document.querySelector('.hero');
+  var ticking = false;
+  var onScroll = function () {
+    if (ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(function () {
+      ticking = false;
+      if (!hero) return;
+      var rect = hero.getBoundingClientRect();
+      var progress = Math.max(0, Math.min(1, -rect.top / Math.max(1, rect.height)));
+      document.documentElement.style.setProperty(
+        '--curve-shift', (progress * 16).toFixed(1) + 'px');
+      document.documentElement.style.setProperty(
+        '--dial-shift', (progress * -9).toFixed(1) + 'px');
+    });
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+}
+
+function refreshReportMotion() {
+  countReportStats();
+  var finePointer = window.matchMedia &&
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (!motionReduced && finePointer) {
+    Array.prototype.forEach.call(
+      document.querySelectorAll('.stats .stat'),
+      function (node) { bindTilt(node, 2); });
+  }
+  /* Forecast bars grow from zero once they are in the DOM. */
+  window.requestAnimationFrame(function () {
+    window.requestAnimationFrame(function () {
+      Array.prototype.forEach.call(
+        document.querySelectorAll('.bar-fill[data-fill]'), function (bar) {
+          bar.style.transform = 'scaleX(' + bar.getAttribute('data-fill') + ')';
+        });
+    });
+  });
+}
+
 /* ---------------- wiring ---------------- */
 
 function applyRetentionTarget() {
@@ -550,6 +701,7 @@ function init() {
   el('clear-data').addEventListener('click', clearData);
   renderReport();
   setupReveal();
+  setupMotion();
   // Deep link for judges and screenshots: ?sample=report loads the
   // labelled sample student straight into the report view.
   if (/[?&]sample=report/.test(window.location.search)) {

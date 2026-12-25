@@ -51,10 +51,10 @@
         <li>Export or erase anytime</li>
       </ul>
       <dl class="hero-stats">
-        <div><dt>0</dt><dd>network calls with your data. Answers stay in this browser.</dd></div>
-        <div><dt>85/90/95%</dt><dd>retention targets you choose; intervals solve from it.</dd></div>
-        <div><dt>20/20</dt><dd>automated engine tests passing in Node.</dd></div>
-        <div><dt>2 wordings</dt><dd>every misconception retest asks differently.</dd></div>
+        <div><dt data-count="0">0</dt><dd>network calls with your data. Answers stay in this browser.</dd></div>
+        <div><dt data-count="95" data-count-format="targets">85/90/95%</dt><dd>retention targets you choose; intervals solve from it.</dd></div>
+        <div><dt data-count="20" data-count-format="tests">20/20</dt><dd>automated engine tests passing in Node.</dd></div>
+        <div><dt data-count="2" data-count-format="wordings">2 wordings</dt><dd>every misconception retest asks differently.</dd></div>
       </dl>
     </div>
 
@@ -88,9 +88,9 @@
         <!-- area under the reviewed curve -->
         <path class="curve-area" d="M60 46 C110 52, 140 64, 168 72 L168 46 C225 50, 262 60, 300 70 L300 46 C370 50, 430 60, 486 70 L486 250 L60 250 Z" fill="url(#curve-fill)"/>
         <!-- forgetting without review -->
-        <path class="curve-forget" d="M60 46 C120 58, 170 96, 230 142 C300 196, 400 232, 486 242"/>
+        <path class="curve-forget" pathLength="1" d="M60 46 C120 58, 170 96, 230 142 C300 196, 400 232, 486 242"/>
         <!-- forgetting with spaced reviews: each review lifts the curve -->
-        <path class="curve-review" d="M60 46 C110 52, 140 64, 168 72 L168 46 C225 50, 262 60, 300 70 L300 46 C370 50, 430 60, 486 70"/>
+        <path class="curve-review" pathLength="1" d="M60 46 C110 52, 140 64, 168 72 L168 46 C225 50, 262 60, 300 70 L300 46 C370 50, 430 60, 486 70"/>
         <g class="curve-dots" aria-hidden="true">
           <circle class="dot dot-1" cx="60" cy="46" r="5"/>
           <circle class="dot dot-2" cx="168" cy="46" r="5"/>
@@ -224,7 +224,7 @@
     <div class="columns">
       <div class="method-card">
         <h3>What it is</h3>
-        <p>An interpretable statistical model, fitted to you as you answer. Each concept carries an estimated <strong>memory stability</strong>: the number of days until your predicted recall falls to 90 percent, using a power-law forgetting curve. You choose the scheduling target \u2014 85, 90 or 95 percent \u2014 and every interval is solved from that target: 85% means fewer reviews and more forgetting, 95% means earlier reviews and less forgetting. Changing the target reschedules studied concepts at once. A correct, fast, confident answer grows stability more than a slow, unsure one; a correct guess barely grows it at all; a wrong answer cuts it and brings the concept back in ten minutes.</p>
+        <p>An interpretable statistical model, fitted to you as you answer. Each concept carries an estimated <strong>memory stability</strong>: the number of days until your predicted recall falls to 90 percent, using a power-law forgetting curve. You choose the scheduling target — 85, 90 or 95 percent — and every interval is solved from that target: 85% means fewer reviews and more forgetting, 95% means earlier reviews and less forgetting. Changing the target reschedules studied concepts at once. A correct, fast, confident answer grows stability more than a slow, unsure one; a correct guess barely grows it at all; a wrong answer cuts it and brings the concept back in ten minutes.</p>
         <p>On top of that, one personal <strong>forgetting-rate multiplier</strong> is learned by comparing predicted recall against what actually happened. If you keep remembering things the model expected you to forget, your intervals lengthen. If you forget sooner than predicted, they shrink.</p>
       </div>
       <div class="method-card">
@@ -265,7 +265,7 @@
     </ul>
   </section>
 
-  <footer class="site-footer">
+  <footer class="site-footer reveal">
     <p><strong>RecallLab</strong> — portfolio project, not submitted to the NeuroAI Hackathon (ages 13–18 only; author ineligible). An independent study tool for learning how you forget. Study material only; not medical advice.</p>
     <p class="small">All data stays in your browser. Export it or erase it whenever you like.</p>
   </footer>
