@@ -1,4 +1,8 @@
-# RecallLab — NeuroAI Hackathon submission (Memory and Cognition)
+# RecallLab — portfolio write-up (Memory and Cognition)
+
+Status: portfolio only, not submitted. The NeuroAI Hackathon is for
+high-school students aged 13-18; the author is a BS student and therefore
+ineligible, so this write-up is kept as project documentation only.
 
 **Tagline:** A recall trainer that learns how you forget.
 
@@ -93,6 +97,6 @@ students choose their own review-load trade-off.
 
 ## Links
 
-- Live demo: to be added by the team before submission (static site,
-  GitHub Pages).
-- Code: to be added by the team before submission (public repository).
+- Live demo: https://devv66.github.io/recalllab/
+- Code: https://github.com/Devv66/recalllab
+- Demo video: https://youtu.be/G1I74d0Kh8U

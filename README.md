@@ -8,10 +8,14 @@ estimates how quickly each concept is fading for you, and brings it back
 just before you are likely to lose it. Every scheduling decision is
 explained in plain numbers.
 
-Built for the NeuroAI Hackathon, Memory and Cognition track.
+Portfolio project, originally designed around a Memory and Cognition theme.
+It was not submitted to the NeuroAI Hackathon: that event is for high-school
+students aged 13-18, and the author is a BS student, so submitting would have
+broken its eligibility rules.
 
 - Live: https://devv66.github.io/recalllab/
 - Repository: https://github.com/Devv66/recalllab
+- Demo video: https://youtu.be/G1I74d0Kh8U
 
 ## The problem
 
@@ -96,6 +100,8 @@ npm run evaluate
 ## Structure
 
 - `index.html`, `styles.css`, `app.js` — the browser app.
+- `scene-fx.css`, `scene-fx.js`, `dashboard-fx.js` — decorative motion layer
+  (no app state; stands down for reduced-motion preferences).
 - `src/engine.js` — the adaptive scheduling model (pure, deterministic,
   shared by the app, the tests and the evaluation).
 - `src/data.js` — built-in decks (Memory Science, Medical Imaging Basics)
