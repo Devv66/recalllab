@@ -143,7 +143,7 @@ function updateDial(retention) {
   if (!needle || !arc || !value || !caption) return;
   if (retention === null || retention === undefined) {
     needle.classList.add('is-idle');
-    needle.style.transform = '';
+    needle.style.transform = 'rotate(-90deg)';
     arc.style.strokeDashoffset = '251.3';
     value.textContent = '—';
     caption.textContent =
@@ -175,8 +175,8 @@ function showQuestion() {
 
   el('session-progress').textContent =
     'Question ' + (session.index + 1) + ' of ' + session.queue.length;
-  el('progress-bar').style.width =
-    Math.round((session.index / session.queue.length) * 100) + '%';
+  el('progress-bar').style.transform =
+    'scaleX(' + (session.index / session.queue.length) + ')';
   updateProgressRing(session.index, session.queue.length);
   el('session-kind').textContent =
     item.kind === 'retest' ? 'Misconception retest — different wording'
@@ -274,8 +274,8 @@ function answer(chosenIndex) {
     '<p class="schedule"><strong>Schedule:</strong> ' + esc(result.explanation) +
     ' Next review ' + dueLabel(result.state.due, Date.now()) + '.</p>';
   feedback.hidden = false;
-  el('progress-bar').style.width =
-    Math.round(((session.index + 1) / session.queue.length) * 100) + '%';
+  el('progress-bar').style.transform =
+    'scaleX(' + ((session.index + 1) / session.queue.length) + ')';
   updateProgressRing(session.index + 1, session.queue.length);
   el('next-question').hidden = false;
   el('next-question').textContent =

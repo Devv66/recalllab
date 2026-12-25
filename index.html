@@ -7,9 +7,8 @@
 <meta name="description" content="RecallLab schedules reviews from your correctness, response time and confidence, retests misconceptions with different wording, and explains every scheduling decision. All data stays in your browser.">
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="scene-fx.css">
 </head>
-<body data-identity="recalllab-memory-curve-laboratory" data-scene="hero">
+<body>
 <a class="skip-link" href="#trainer">Skip to trainer</a>
 <header class="site-header">
   <div class="wrap header-inner">
@@ -19,22 +18,24 @@
         <path d="M7 12 C14 13, 18 18, 21 24 C23 28, 27 30, 33 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
         <circle cx="7" cy="12" r="3" fill="currentColor"/>
       </svg>
-      <span>Recall<em>Lab</em></span>
+      <span class="brand-text"><span class="brand-name">Recall<em>Lab</em></span><span class="brand-sub">A trainer that learns how you forget</span></span>
     </a>
     <nav aria-label="Sections">
       <a href="#trainer">Trainer</a>
       <a href="#report">Report</a>
       <a href="#method">Method</a>
       <a href="#ethics">Privacy</a>
+      <span class="local-pill"><span class="live-dot" aria-hidden="true"></span>Local only</span>
     </nav>
   </div>
 </header>
 
+<div class="wrap"><p class="portfolio-note" role="note"><strong>Portfolio project.</strong> RecallLab was not submitted to the NeuroAI Hackathon — that event is for ages 13–18 and the author is a BS student, so it was ineligible. Sample and simulation data here is synthetic, not real-student evidence.</p></div>
 <main class="wrap" id="top">
   <section class="hero">
     <div class="hero-copy reveal">
-      <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Memory instrument · study tool</p>
-      <h1>Forgetting has a pattern.<br><span class="h1-accent">Learn yours,</span> then study against it.</h1>
+      <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Memory trainer · adaptive review</p>
+      <h1>Forgetting has a pattern. <span class="h1-accent">Learn yours,</span> then study against it.</h1>
       <p class="lede">Most revision tools give every student the same schedule. RecallLab watches how <em>you</em> answer — correct or not, how fast, and how confident you felt — estimates how quickly each concept is fading for you, and brings it back just before you are likely to lose it. Every decision is explained in plain numbers.</p>
       <div class="hero-actions">
         <button id="start-session" class="primary" type="button">Start a focus session
@@ -49,19 +50,25 @@
         <li>No tracking</li>
         <li>Export or erase anytime</li>
       </ul>
+      <dl class="hero-stats">
+        <div><dt>0</dt><dd>network calls with your data. Answers stay in this browser.</dd></div>
+        <div><dt>85/90/95%</dt><dd>retention targets you choose; intervals solve from it.</dd></div>
+        <div><dt>20/20</dt><dd>automated engine tests passing in Node.</dd></div>
+        <div><dt>2 wordings</dt><dd>every misconception retest asks differently.</dd></div>
+      </dl>
     </div>
 
     <div class="instrument reveal" aria-label="Illustration of a forgetting curve with a live retention dial">
       <div class="instrument-head">
         <span class="instrument-title">Retention instrument</span>
-        <span class="instrument-live"><span class="live-dot" aria-hidden="true"></span>curve model</span>
+        <span class="instrument-live">Curve model</span>
       </div>
 
       <svg class="curve-svg" viewBox="0 0 520 300" role="img" aria-label="A forgetting curve decaying over days, lifted back up by each spaced review">
         <defs>
           <linearGradient id="curve-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#7fd1c0" stop-opacity=".38"/>
-            <stop offset="1" stop-color="#7fd1c0" stop-opacity="0"/>
+            <stop offset="0" stop-color="#4f46c8" stop-opacity=".38"/>
+            <stop offset="1" stop-color="#4f46c8" stop-opacity="0"/>
           </linearGradient>
         </defs>
         <!-- graph paper -->
@@ -71,7 +78,7 @@
         </g>
         <!-- 90 percent review threshold -->
         <line class="threshold" x1="60" y1="72" x2="490" y2="72"/>
-        <text class="svg-label threshold-label" x="486" y="64" text-anchor="end">review before recall drops under your target (85/90/95%)</text>
+        <text class="svg-label threshold-label" x="486" y="52" text-anchor="end">target 85/90/95%</text>
         <!-- axes -->
         <path class="axis" d="M60 30V250H490"/>
         <text class="svg-label" x="60" y="272">today</text>
@@ -92,7 +99,7 @@
         </g>
         <text class="svg-label review-label" x="176" y="40">review</text>
         <text class="svg-label review-label" x="308" y="40">review</text>
-        <text class="svg-label forget-label" x="392" y="222">no review: it fades</text>
+        <text class="svg-label forget-label" x="330" y="228">no review: it fades</text>
       </svg>
 
       <div class="dial-row">
@@ -112,7 +119,7 @@
           <span id="dial-caption" class="dial-caption">Predicted recall of studied concepts. Answer a few questions and this dial reads your own pattern.</span>
         </div>
       </div>
-      <p class="instrument-note">Illustrative curve — move your cursor across the laboratory and it bends toward you. Your schedule is computed from your answers, on this device. Synthetic sample data only; no real-student evidence and no medical claim.</p>
+      <p class="instrument-note">Illustrative curve, not a measurement. Your schedule is computed from your answers, on this device. Synthetic sample data only; no real-student evidence and no medical claim.</p>
     </div>
   </section>
 
@@ -239,7 +246,7 @@
       </article>
       <article class="privacy-card">
         <h3>No account, no tracking</h3>
-        <p>There is no sign-up, no analytics, no advertising and no external fonts or scripts. The page loads its own three files and makes no network requests with your data.</p>
+        <p>There is no sign-up, no analytics, no advertising and no external fonts or scripts. The page loads only its own files and makes no network requests with your data.</p>
       </article>
       <article class="privacy-card">
         <h3>You hold the controls</h3>
@@ -259,7 +266,7 @@
   </section>
 
   <footer class="site-footer">
-    <p><strong>RecallLab</strong> — an independent study tool for learning how you forget. Study material only; not medical advice.</p>
+    <p><strong>RecallLab</strong> — portfolio project, not submitted to the NeuroAI Hackathon (ages 13–18 only; author ineligible). An independent study tool for learning how you forget. Study material only; not medical advice.</p>
     <p class="small">All data stays in your browser. Export it or erase it whenever you like.</p>
   </footer>
 </main>
@@ -267,7 +274,5 @@
 <script src="src/engine.js"></script>
 <script src="src/data.js"></script>
 <script src="app.js"></script>
-<script src="dashboard-fx.js" defer></script>
-<script src="scene-fx.js" defer></script>
 </body>
 </html>
